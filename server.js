@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS documents(id INTEGER PRIMARY KEY,kind TEXT NOT NULL C
 const SEED={ZQ:399,ZI:475,CQ:327,CI:334},FIRST_FY="26-27",CUST_START=766;
 const DEFAULTS={gst_rate:18,upi_id:'',
  Z:{name:'Zolvex Home Service Private Limited',address:['Chittattumukku p.o, kadinamkulam, Trivandrum','State Name: Kerala, Code: 32 Reg no:100596'],gstin:'32AACCZ8936B1ZD',phone:'+91 8089631909',email:'info@zolvex.in',bank:['ZOLVEX HOME SERVICE PRIVATE LIMITED','Ac no: 50200119769549','IFSC: HDFC0008628','Branch: Kazhakkuttam'],seal:true,gst_allowed:true},
- C:{name:'Cyril Ventures',franchisee_of:'Zolvex Home Service Pvt Ltd',address:['K V Thomas Road, Thoppumpady','Kochi, Ernakulam ,State Name: Kerala, Code: 32'],phone:'+91 8089631909',email:'info@zolvex.in',bank:['Name: Zolvex','Ac No. :17360200004496','IFSC: FDRL0001736'],seal:false,gst_allowed:false},
+ C:{name:'Cyril Ventures',franchisee_of:'Zolvex Home Service Pvt Ltd',address:['K V Thomas Road, Thoppumpady','Kochi, Ernakulam ,State Name: Kerala, Code: 32'],phone:'+91 8089631909',email:'info@zolvex.in',bank:['Name: Zolvex','Ac No. :17360200004496','IFSC: FDRL0001736','Branch: kaniyapuram'],seal:false,gst_allowed:false},
  terms:['Work will be completed as per the mutually agreed schedule.','Water and electricity must be provided by the client.','Any additional work beyond the quotation will be charged separately.','Rescheduling requests must be informed at least 48 hours in advance. Late requests may be subject to availability.','We assure professional execution with high hygiene and safety standards. We look forward to your approval and the opportunity to serve your institution'],
  declaration:'Thank you for choosing Zolvex Home Service. All services were completed according to the agreed scope. If you have any questions or feedback, please feel free to contact us.'};
 const setting=async k=>JSON.parse((await one('SELECT value FROM settings WHERE key=?',[k])).value);
@@ -73,6 +73,7 @@ app.patch('/api/users/:id',admin,A(async(req,res)=>{const id=+req.params.id,{act
  if(password){if(String(password).length<8)return err(res,400,'Password needs 8+ characters');await run('UPDATE users SET hash=? WHERE id=?',[bcrypt.hashSync(password,10),id])}res.json({ok:1})}));
 app.get('/api/settings',A(async(req,res)=>res.json(await allSettings())));
 app.put('/api/settings/:key',admin,A(async(req,res)=>{if(!(req.params.key in DEFAULTS))return err(res,404,'Unknown setting');
+ if(['Z','C'].includes(req.params.key)){const v=req.body.value;if(!v||typeof v!=='object'||!Array.isArray(v.bank)||v.bank.length>8||!v.bank.every(x=>typeof x==='string'&&x.trim()&&x.length<120))return err(res,400,'Bank details must be 1-8 short lines')}
  if(req.params.key==='gst_rate'&&!(req.body.value>=0&&req.body.value<=100))return err(res,400,'Rate must be 0-100');
  await run('UPDATE settings SET value=? WHERE key=?',[JSON.stringify(req.body.value),req.params.key]);res.json({ok:1})}));
 app.get('/api/customers',A(async(req,res)=>{const s=`%${req.query.q||''}%`;res.json(await q('SELECT * FROM customers WHERE name LIKE ? OR code LIKE ? OR phone LIKE ? ORDER BY id DESC LIMIT 200',[s,s,s]))}));
